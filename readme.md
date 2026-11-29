@@ -43,6 +43,14 @@ The same goes for starting NVDA with ElevenLabs selected: if ElevenLabs can't be
 
 One thing to be aware of: a configuration profile that selects another synthesizer, such as a profile for say all, unloads ElevenLabs completely, and the synthesizer for navigation goes with it.
 
+## Switching voice with tags
+
+While "Enable audio tags" is checked in NVDA's voice settings, a voice tag such as [voice="name"] switches to another voice on your account in the middle of the text. Everything after the tag is read with that voice until the next voice tag, also from line to line in say all. When you stop speech, the voice chosen in the voice settings is used again. The checkbox is only shown for models that take audio tags, which are Eleven v3 and v4.
+
+The name doesn't have to be complete: [voice="name"] also finds a voice named "name - calm narrator". You can use the voice's ID as well, and [voice=""] goes back to the voice chosen in the voice settings. A tag naming a voice that isn't on your account, or that the chosen model can't use, is skipped and noted in NVDA's log.
+
+Note: Activating "Enable audio tags" also lets you use tags supported by the ElevenLabs API, although tags such as [whispers] stay with the voice they were given to, so a new voice starts without them.
+
 ## Keyboard commands
 
 These commands work whenever the add-on is installed, whether or not you're using the synth.

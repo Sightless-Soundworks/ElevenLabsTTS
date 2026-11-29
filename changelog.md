@@ -1,3 +1,6 @@
+V2.2 (11/29/2026):
+You can now use voice tags to change to a new voice.
+
 V2.1.1 (11/14/2026):
 The secrets module is no longer used.
 

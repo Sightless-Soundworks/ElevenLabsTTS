@@ -20,6 +20,7 @@ import select
 import struct
 import threading
 import time
+import weakref
 from collections import OrderedDict, deque, namedtuple
 from itertools import accumulate
 from concurrent.futures import ThreadPoolExecutor
@@ -168,6 +169,21 @@ _TAG_CLOSE = "\ue001"
 _TAG_IN_NVDA_TEXT = re.compile(r"\[[^\[\]\n]{1,100}\]|\[[^\[\]\n]{1,100}$|^[^\[\]\n]{1,100}\]")
 _TAG = re.compile(r"\[[^\[\]]*\]")
 _LEADING_TAG = re.compile(r"\s*\[[^\[\]]*\]")
+# Voice tags, e.g. [voice="Marc"]. The API has none, so the driver splits the text by
+# voice; see SynthDriver._voiceSegments.
+_VOICE_TAG = re.compile(
+	r"""\[\s*voice\s*=\s*["'\u201c\u201d\u201e]?\s*([^"'\u201c\u201d\u201e\[\]\n]*?)\s*["'\u201c\u201d\u201e]?\s*\]""",
+	re.IGNORECASE,
+)
+# NVDA's symbol processing would rewrite a voice tag's quotes and equals sign, so
+# the whole tag is hidden, its name as one private use character per UTF-8 byte.
+_VOICE_OPEN = "\ue002"
+_VOICE_CLOSE = "\ue003"
+_VOICE_BYTE = 0xE100
+_HIDDEN_VOICE_TAG = re.compile("\ue002([\ue100-\ue1ff]*)\ue003")
+# The voice tagged last in each thread speaking with a driver instance other than
+# NVDA's own, as SoundWave creates one for each chunk of a long text.
+_renderVoices = weakref.WeakKeyDictionary()
 # The only stability values v3 accepts. Also used for any model that refuses others.
 STABILITY_PRESETS = (0.0, 0.5, 1.0)
 # Their names in the stability box, as ElevenLabs names them.
@@ -590,27 +606,37 @@ def _isUserSayAll():
 	return bool(getattr(sayAll.SayAllHandler, "startedFromScript", False))
 
 
+def _unhideText(text):
+	"""text with the tags hidden by _hideTags put back."""
+	def unhide(match):
+		name = bytes(ord(c) - _VOICE_BYTE for c in match.group(1)).decode("utf-8", "replace")
+		return f'[voice="{name}"]'
+	text = _HIDDEN_VOICE_TAG.sub(unhide, text) if _VOICE_OPEN in text else text
+	return text.replace(_TAG_OPEN, "[").replace(_TAG_CLOSE, "]")
+
+
 def _unhideTags(speechSequence):
-	"""speechSequence with the brackets hidden by _hideTags put back."""
-	return [
-		item.replace(_TAG_OPEN, "[").replace(_TAG_CLOSE, "]") if isinstance(item, str) else item
-		for item in speechSequence
-	]
+	"""speechSequence with the tags hidden by _hideTags put back."""
+	return [_unhideText(item) if isinstance(item, str) else item for item in speechSequence]
 
 
 def _hideTags(text):
-	"""Swaps the brackets of audio tags in text for characters NVDA keeps."""
+	"""Swaps audio and voice tags in text for characters NVDA keeps."""
+	def hideVoice(match):
+		name = match.group(1).encode("utf-8")
+		return _VOICE_OPEN + "".join(chr(_VOICE_BYTE + byte) for byte in name) + _VOICE_CLOSE
+
 	def hide(match):
 		tag = match.group()
 		# A lone bracket, e.g. read as a character, isn't a tag.
 		if not any(c.isalpha() for c in tag):
 			return tag
 		return tag.replace("[", _TAG_OPEN).replace("]", _TAG_CLOSE)
-	return _TAG_IN_NVDA_TEXT.sub(hide, text)
+	return _TAG_IN_NVDA_TEXT.sub(hide, _VOICE_TAG.sub(hideVoice, text))
 
 
 def _installTagFilter():
-	"""Wraps NVDA's processText so audio tags reach the driver when they're on."""
+	"""Wraps NVDA's processText so audio and voice tags reach the driver when they're on."""
 	try:
 		import speech.speech as nvdaSpeech
 		original = nvdaSpeech.processText
@@ -1046,21 +1072,24 @@ class _Job:
 	"""One utterance from NVDA, as the speech thread works through it."""
 
 	__slots__ = (
-		"gen", "sequence", "text", "indexes", "langOverride", "sayAll", "parts", "schedule", "fed", "previous",
+		"gen", "sequence", "segments", "indexes", "langOverride", "sayAll", "parts", "voices", "schedule", "fed",
+		"previous",
 	)
 
-	def __init__(self, gen, sequence, text, indexes, langOverride, sayAll):
+	def __init__(self, gen, sequence, segments, indexes, langOverride, sayAll):
 		self.gen = gen
 		# As NVDA sent it, for the navigation synthesizer if ElevenLabs can't speak it.
 		self.sequence = sequence
-		self.text = text
+		# (voice id, text) pairs, split at voice tags; None is the chosen voice.
+		self.segments = segments
 		# (index, non-space characters of text before it)
 		self.indexes = indexes
 		self.langOverride = langOverride
 		# Spoken while say all was running.
 		self.sayAll = sayAll
-		# Set by _SpeechWorker._plan.
+		# Set by _SpeechWorker._plan; voices holds each part's voice.
 		self.parts = None
+		self.voices = None
 		self.schedule = None
 		# The last part of the say all utterance before it, sent as context.
 		self.previous = None
@@ -1089,8 +1118,9 @@ class _SpeechWorker(threading.Thread):
 		self._pending = {}
 		# The next part's download.
 		self._prefetch = None
-		# (generation, tag): the last audio tag spoken, until speech is cancelled.
-		self._carriedTag = (None, None)
+		# (generation, voice, tag): the last audio tag spoken and its voice, until
+		# speech is cancelled.
+		self._carriedTag = (None, None, None)
 		# (generation, text): the last part of the last say all utterance planned.
 		self._lastSayAllPart = (None, None)
 		# When the audio fed so far should end playing; None before the first feed.
@@ -1098,11 +1128,11 @@ class _SpeechWorker(threading.Thread):
 		self._connections = _ConnectionPool()
 		self.start()
 
-	def enqueue(self, sequence, text, indexes, langOverride=None, sayAll=False):
+	def enqueue(self, sequence, segments, indexes, langOverride=None, sayAll=False):
 		with self._lock:
 			gen = self.generation
 		with self._jobsChanged:
-			self._jobs.append(_Job(gen, sequence, text, indexes, langOverride, sayAll))
+			self._jobs.append(_Job(gen, sequence, segments, indexes, langOverride, sayAll))
 			self._jobsChanged.notify()
 
 	def cancelAll(self):
@@ -1215,9 +1245,14 @@ class _SpeechWorker(threading.Thread):
 		if job.parts is not None:
 			return
 		modelId = self.driver.model
-		parts = _splitText(job.text, *_modelInfo(modelId).parts) if self.driver.splitText else [job.text]
-		# Joined screen lines can hold double spaces, which v3 may speak as a breath.
-		parts = [p for p in (" ".join(p.split()) for p in parts) if p]
+		parts, voices = [], []
+		# Each voice is split on its own, as a request has one voice.
+		for voice, text in job.segments:
+			split = _splitText(text, *_modelInfo(modelId).parts) if self.driver.splitText else [text]
+			# Joined screen lines can hold double spaces, which v3 may speak as a breath.
+			split = [p for p in (" ".join(p.split()) for p in split) if p]
+			parts += split
+			voices += [voice] * len(split)
 		ends = list(accumulate(_nonSpace(p) for p in parts))
 		byPart = [[] for _ in parts]
 		trailing = []
@@ -1226,23 +1261,25 @@ class _SpeechWorker(threading.Thread):
 			part = bisect.bisect_right(ends, before)
 			(byPart[part] if part < len(parts) else trailing).append(index)
 		if self.driver._tagsActive() and _modelInfo(modelId).tags:
-			parts = [self._withTag(job.gen, p) for p in parts]
+			parts = [self._withTag(job.gen, p, v) for p, v in zip(parts, voices)]
 			# Tags alone are refused (HTTP 400), but still carry over to the next text,
 			# and so do their indexes.
-			keptParts, keptIndexes, carried = [], [], []
-			for text, indexes in zip(parts, byPart):
+			keptParts, keptVoices, keptIndexes, carried = [], [], [], []
+			for text, voice, indexes in zip(parts, voices, byPart):
 				carried += indexes
 				if _TAG.sub("", text).strip():
 					keptParts.append(text)
+					keptVoices.append(voice)
 					keptIndexes.append(carried)
 					carried = []
-			parts, byPart, trailing = keptParts, keptIndexes, carried + trailing
+			parts, voices, byPart, trailing = keptParts, keptVoices, keptIndexes, carried + trailing
 		if job.sayAll and parts:
 			# Jobs are planned in the order they're spoken, so this is the one before.
 			lastGen, lastPart = self._lastSayAllPart
 			job.previous = lastPart if lastGen == job.gen else None
 			self._lastSayAllPart = (job.gen, parts[-1])
 		job.parts = parts
+		job.voices = voices
 		job.schedule = _IndexSchedule(self._reporter(job.gen), byPart, trailing)
 
 	def _speakJob(self, job):
@@ -1296,8 +1333,13 @@ class _SpeechWorker(threading.Thread):
 		if job.gen == gen and job.sayAll:
 			self._plan(job)
 			if job.parts:
-				self._prefetchNext(gen, job.parts[0], job.langOverride, self._context(job, 0))
+				self._prefetchNext(gen, job.parts[0], job.langOverride, self._context(job, 0), self._voiceOf(job, 0))
 		return True
+
+	@staticmethod
+	def _voiceOf(job, part):
+		"""The voice job's part was tagged with; None for the chosen voice."""
+		return job.voices[part] if job is not None and job.voices else None
 
 	@staticmethod
 	def _context(job, part):
@@ -1308,13 +1350,13 @@ class _SpeechWorker(threading.Thread):
 		following = job.parts[part + 1] if part + 1 < len(job.parts) else None
 		return (previous, following)
 
-	def _buildRequest(self, key, text, langOverride, modelId, context=(None, None)):
+	def _buildRequest(self, key, text, langOverride, modelId, context=(None, None), voice=None):
 		"""The speech request for text, and its (voice, model) pair.
-		context is (previous_text, next_text)."""
+		context is (previous_text, next_text); voice is a tagged voice, None for the chosen one."""
 		driver = self.driver
 		# Language priority: NVDA's language markup > the language setting > auto.
 		lang = langOverride or driver._language
-		voiceId = driver.synthesisVoice
+		voiceId = driver._voiceFor(voice)
 		body = driver._requestBody(self._textFor(text, modelId), lang, modelId)
 		if modelId not in _NO_CONTEXT_MODELS:
 			for field, value in zip(_CONTEXT_FIELDS, context):
@@ -1333,17 +1375,20 @@ class _SpeechWorker(threading.Thread):
 		)
 		return req, (voiceId, modelId)
 
-	def _withTag(self, gen, text):
+	def _withTag(self, gen, text, voice=None):
 		"""Starts text with the tag still in effect and remembers text's last tag.
 
 		NVDA's say all sends text in utterances, which may split a tag from the
-		sentences it applies to. Each request stands alone, so the tag is repeated."""
-		carriedGen, tag = self._carriedTag
-		if tag and carriedGen == gen and not _LEADING_TAG.match(text):
+		sentences it applies to. Each request stands alone, so the tag is repeated.
+		Another voice starts without it."""
+		carriedGen, carriedVoice, tag = self._carriedTag
+		if tag and carriedGen == gen and carriedVoice == voice and not _LEADING_TAG.match(text):
 			text = f"{tag} {text}"
 		tags = _TAG.findall(text)
 		if tags:
-			self._carriedTag = (gen, tags[-1])
+			self._carriedTag = (gen, voice, tags[-1])
+		elif carriedVoice != voice:
+			self._carriedTag = (gen, voice, None)
 		return text
 
 	def _textFor(self, text, modelId):
@@ -1361,12 +1406,12 @@ class _SpeechWorker(threading.Thread):
 		self._download = self._pending[pair] = download
 		return download
 
-	def _prefetchNext(self, gen, text, langOverride, context=(None, None)):
+	def _prefetchNext(self, gen, text, langOverride, context=(None, None), voice=None):
 		"""Starts the next part's download while the current part plays."""
 		key = self.driver._getApiKey()
 		if not key:
 			return
-		req, pair = self._buildRequest(key, text, langOverride, self.driver.model, context)
+		req, pair = self._buildRequest(key, text, langOverride, self.driver.model, context, voice)
 		with self._lock:
 			if gen != self.generation or not self._running:
 				return
@@ -1429,7 +1474,9 @@ class _SpeechWorker(threading.Thread):
 					schedule.started(part)
 				return True
 			isUlaw = driver.outputFormat.startswith("ulaw")
-			req, pair = self._buildRequest(key, text, langOverride, modelId, self._context(job, part))
+			req, pair = self._buildRequest(
+				key, text, langOverride, modelId, self._context(job, part), self._voiceOf(job, part)
+			)
 			voiceId = pair[0]
 			firstUse = modelId != DEFAULT_MODEL and pair not in self._usedVoices
 			download = self._takePrefetch(req)
@@ -1439,7 +1486,7 @@ class _SpeechWorker(threading.Thread):
 				download = self._startDownload(req, pair)
 			if following:
 				download.whenDone(lambda: self._prefetchNext(
-					gen, following[0], langOverride, self._context(job, part + 1)
+					gen, following[0], langOverride, self._context(job, part + 1), self._voiceOf(job, part + 1)
 				))
 			elif schedule is not None:
 				download.whenDone(schedule.downloaded)
@@ -1752,6 +1799,10 @@ class SynthDriver(BaseSynthDriver):
 		self._speakerBoost = DEFAULT_SPEAKER_BOOST
 		self._splitText = DEFAULT_SPLIT_TEXT
 		self._audioTags = DEFAULT_AUDIO_TAGS
+		# The voice the last voice tag switched to; None for the chosen voice.
+		self._taggedVoiceId = None
+		# Voice tag names already logged as unknown.
+		self._unknownVoiceNames = set()
 		self._allVoices = OrderedDict()
 		self._voiceCategories = {}
 		self._voicesCache = OrderedDict()
@@ -1832,6 +1883,7 @@ class SynthDriver(BaseSynthDriver):
 			lambda synth: synth.speak(_unhideTags(speechSequence))
 		):
 			return
+		tagged = self._tagsActive()
 		textParts = []
 		# (index, non-space characters before it), which places it in a part.
 		indexes = []
@@ -1839,8 +1891,10 @@ class SynthDriver(BaseSynthDriver):
 		langOverride = None
 		for item in speechSequence:
 			if isinstance(item, str):
+				item = _unhideText(item)
 				textParts.append(item)
-				before += _nonSpace(item)
+				# Voice tags aren't spoken, so indexes are placed without them.
+				before += _nonSpace(_VOICE_TAG.sub("", item) if tagged else item)
 			elif isinstance(item, IndexCommand):
 				indexes.append((item.index, before))
 			elif isinstance(item, LangChangeCommand):
@@ -1848,18 +1902,20 @@ class SynthDriver(BaseSynthDriver):
 				# or a language the API lacks, means the language setting.
 				code = (item.lang or "").split("_")[0].lower()
 				langOverride = code if code in LANGUAGES and code != "auto" else None
-		text = " ".join(textParts).replace(_TAG_OPEN, "[").replace(_TAG_CLOSE, "]").strip()
+		text = " ".join(textParts).strip()
+		segments = self._voiceSegments(text) if tagged else ([(None, text)] if text else [])
 		inSayAll = _isSayAllRunning()
 		# In say all, earlier speech may still be playing, so indexes wait their turn.
-		if not text and not inSayAll:
+		if not segments and not inSayAll:
 			# No text, but indexes must still be reported as reached.
 			for index, before in indexes:
 				synthIndexReached.notify(synth=self, index=index)
 			synthDoneSpeaking.notify(synth=self)
 			return
-		self._worker.enqueue(speechSequence, text, indexes, langOverride, inSayAll)
+		self._worker.enqueue(speechSequence, segments, indexes, langOverride, inSayAll)
 
 	def cancel(self):
+		self._taggedVoiceId = None
 		self._worker.cancelAll()
 		player = self._player
 		if player is not None:
@@ -2813,6 +2869,71 @@ class SynthDriver(BaseSynthDriver):
 	def _get_synthesisVoice(self):
 		"""The voice id to actually send."""
 		return self._get_voice()
+
+	# --- Voice tags ---
+	# A voice tag switches voice until the next one, also in later speech, or until
+	# speech is cancelled. An empty name is the chosen voice. Only used while audio tags are on.
+
+	def _voiceFor(self, voiceId):
+		"""voiceId if it can still be used, else the chosen voice."""
+		with self._voicesLock:
+			if voiceId in self._voicesCache:
+				return voiceId
+		return self.synthesisVoice
+
+	def _voiceSegments(self, text):
+		"""text split at its voice tags into (voice id, text) pairs, without the tags."""
+		pieces = _VOICE_TAG.split(text)
+		voiceId = self._taggedVoice()
+		segments = []
+		# Every other piece is the name in a tag.
+		for i in range(0, len(pieces), 2):
+			if i:
+				voiceId = self._voiceNamed(pieces[i - 1], voiceId)
+			piece = pieces[i].strip()
+			if not piece:
+				continue
+			if segments and segments[-1][0] == voiceId:
+				# A tag repeating the voice already speaking costs no extra request.
+				segments[-1] = (voiceId, f"{segments[-1][1]} {piece}")
+			else:
+				segments.append((voiceId, piece))
+		self._setTaggedVoice(voiceId)
+		return segments
+
+	def _taggedVoice(self):
+		"""The voice the last voice tag switched to; None for the chosen voice.
+		Kept per thread for instances other than NVDA's own; see _renderVoices."""
+		if getSynth() is not self:
+			return _renderVoices.get(threading.current_thread())
+		return self._taggedVoiceId
+
+	def _setTaggedVoice(self, voiceId):
+		if getSynth() is not self:
+			_renderVoices[threading.current_thread()] = voiceId
+		else:
+			self._taggedVoiceId = voiceId
+
+	def _voiceNamed(self, name, current):
+		"""The usable voice a voice tag names, or current if there is none.
+		An empty name is the chosen voice, None."""
+		if not name:
+			return None
+		with self._voicesLock:
+			usable = [(voiceId, self._allVoices.get(voiceId, "")) for voiceId in self._voicesCache]
+		wanted = name.casefold()
+		for voiceId, voiceName in usable:
+			if voiceName.casefold() == wanted or voiceId == name:
+				return voiceId
+		# A tag may give only the start of a name, e.g. Marc for "Marc - calm narrator".
+		for voiceId, voiceName in usable:
+			folded = voiceName.casefold()
+			if folded.startswith(wanted) and not folded[len(wanted):len(wanted) + 1].isalnum():
+				return voiceId
+		if name not in self._unknownVoiceNames:
+			self._unknownVoiceNames.add(name)
+			log.warning(f"ElevenLabs: no usable voice on this account is named {name!r}, so its voice tag is ignored.")
+		return current
 
 	# --- Models ---
 	# The account's own model list is offered, in release order. Which models and
