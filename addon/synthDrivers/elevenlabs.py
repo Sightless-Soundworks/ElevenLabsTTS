@@ -14,12 +14,14 @@ import hashlib
 import http.client
 import io
 import json
+import math
 import queue
 import re
 import select
 import struct
 import threading
 import time
+import unicodedata
 import weakref
 from collections import OrderedDict, deque, namedtuple
 from itertools import accumulate
@@ -169,8 +171,8 @@ _TAG_CLOSE = "\ue001"
 _TAG_IN_NVDA_TEXT = re.compile(r"\[[^\[\]\n]{1,100}\]|\[[^\[\]\n]{1,100}$|^[^\[\]\n]{1,100}\]")
 _TAG = re.compile(r"\[[^\[\]]*\]")
 _LEADING_TAG = re.compile(r"\s*\[[^\[\]]*\]")
-# Voice tags, e.g. [voice="Marc"]. The API has none, so the driver splits the text by
-# voice; see SynthDriver._voiceSegments.
+# Voice tags, e.g. [voice="Marc"], are the driver's own, not the API's; see
+# SynthDriver._voiceSegments.
 _VOICE_TAG = re.compile(
 	r"""\[\s*voice\s*=\s*["'\u201c\u201d\u201e]?\s*([^"'\u201c\u201d\u201e\[\]\n]*?)\s*["'\u201c\u201d\u201e]?\s*\]""",
 	re.IGNORECASE,
@@ -251,6 +253,10 @@ _NORMALIZATION_ON_REFUSED = "apply_text_normalization=on"
 _CONTEXT_FIELDS = ("previous_text", "next_text")
 # ElevenLabs says v3 can't use them; other models that refuse them are learned.
 _NO_CONTEXT_MODELS = ("eleven_v3", "eleven_v3_conversational")
+# Text to dialogue speaks several voices in one request. Its settings go by other
+# names, and it takes at most DIALOGUE_VOICES voices. See SynthDriver._dialogueFor.
+_DIALOGUE_SETTINGS = {"stability": "stability", "similarity_boost": "similarity"}
+DIALOGUE_VOICES = 10
 # Fields a refusal may name; only those a model was sent are recorded.
 _LEARNABLE_FIELDS = ("language_code",) + _ALL_SETTINGS + (_NORMALIZATION_ON_REFUSED,) + _CONTEXT_FIELDS
 # Models known to take only the stability presets.
@@ -554,6 +560,49 @@ def _splitText(text, first, later):
 	for sentence in _SENTENCE_END.split(text):
 		pieces.extend(_splitLong(sentence.strip(), later))
 	return _group(pieces, later, first) or [text]
+
+
+def _addInput(inputs, voice, text):
+	"""Adds (voice, text) to inputs, joined to the last input if that has the same voice."""
+	if inputs and inputs[-1][0] == voice:
+		inputs[-1] = (voice, f"{inputs[-1][1]} {text}")
+	else:
+		inputs.append((voice, text))
+
+
+def _cutsIn(before):
+	"""Whether a voice tag after before comes mid-sentence: no punctuation or line break
+	before it, audio tags aside. A dialogue would pause there, so a new request starts."""
+	before = _TAG.sub(" ", _VOICE_TAG.sub(" ", before))
+	last = re.sub(r"[^\S\r\n]+$", "", before)[-1:]
+	return bool(last) and last not in "\r\n" and not unicodedata.category(last).startswith("P")
+
+
+def _splitInputs(segments, first, later, dialogue):
+	"""Splits (voice, text, cutsIn) segments into parts, each a list of (voice, text) inputs.
+
+	Without dialogue, each voice is split on its own by _splitText. With it, a part
+	may go on into the next voice, unless that voice cuts in; see _cutsIn."""
+	if not dialogue:
+		return [[(voice, part)] for voice, text, cutsIn in segments for part in _splitText(text, first, later)]
+	parts, current, size = [], [], 0
+	for voice, text, cutsIn in segments:
+		if cutsIn and current:
+			parts.append(current)
+			current, size = [], 0
+		pieces = [p for sentence in _SENTENCE_END.split(text) for p in _splitLong(sentence.strip(), later)]
+		for piece in pieces:
+			if not piece:
+				continue
+			voices = {v for v, t in current} | {voice}
+			if current and (size + 1 + len(piece) > (later if parts else first) or len(voices) > DIALOGUE_VOICES):
+				parts.append(current)
+				current, size = [], 0
+			_addInput(current, voice, piece)
+			size += len(piece) + (1 if size else 0)
+	if current:
+		parts.append(current)
+	return parts
 
 
 def _nonSpace(text):
@@ -1072,7 +1121,7 @@ class _Job:
 	"""One utterance from NVDA, as the speech thread works through it."""
 
 	__slots__ = (
-		"gen", "sequence", "segments", "indexes", "langOverride", "sayAll", "parts", "voices", "schedule", "fed",
+		"gen", "sequence", "segments", "indexes", "langOverride", "sayAll", "parts", "inputs", "schedule", "fed",
 		"previous",
 	)
 
@@ -1080,16 +1129,17 @@ class _Job:
 		self.gen = gen
 		# As NVDA sent it, for the navigation synthesizer if ElevenLabs can't speak it.
 		self.sequence = sequence
-		# (voice id, text) pairs, split at voice tags; None is the chosen voice.
+		# (voice id, text, cutsIn), split at voice tags; None is the chosen voice.
+		# See SynthDriver._voiceSegments.
 		self.segments = segments
 		# (index, non-space characters of text before it)
 		self.indexes = indexes
 		self.langOverride = langOverride
 		# Spoken while say all was running.
 		self.sayAll = sayAll
-		# Set by _SpeechWorker._plan; voices holds each part's voice.
+		# Set by _SpeechWorker._plan: each part's text, and its (voice, text) inputs.
 		self.parts = None
-		self.voices = None
+		self.inputs = None
 		self.schedule = None
 		# The last part of the say all utterance before it, sent as context.
 		self.previous = None
@@ -1245,15 +1295,15 @@ class _SpeechWorker(threading.Thread):
 		if job.parts is not None:
 			return
 		modelId = self.driver.model
-		parts, voices = [], []
-		# Each voice is split on its own, as a request has one voice.
-		for voice, text in job.segments:
-			split = _splitText(text, *_modelInfo(modelId).parts) if self.driver.splitText else [text]
+		limits = _modelInfo(modelId).parts if self.driver.splitText else (math.inf, math.inf)
+		parts = []
+		for inputs in _splitInputs(job.segments, *limits, self.driver._dialogueFor(modelId)):
 			# Joined screen lines can hold double spaces, which v3 may speak as a breath.
-			split = [p for p in (" ".join(p.split()) for p in split) if p]
-			parts += split
-			voices += [voice] * len(split)
-		ends = list(accumulate(_nonSpace(p) for p in parts))
+			inputs = [(voice, " ".join(text.split())) for voice, text in inputs]
+			inputs = [(voice, text) for voice, text in inputs if text]
+			if inputs:
+				parts.append(inputs)
+		ends = list(accumulate(sum(_nonSpace(text) for voice, text in inputs) for inputs in parts))
 		byPart = [[] for _ in parts]
 		trailing = []
 		for index, before in job.indexes:
@@ -1261,25 +1311,29 @@ class _SpeechWorker(threading.Thread):
 			part = bisect.bisect_right(ends, before)
 			(byPart[part] if part < len(parts) else trailing).append(index)
 		if self.driver._tagsActive() and _modelInfo(modelId).tags:
-			parts = [self._withTag(job.gen, p, v) for p, v in zip(parts, voices)]
 			# Tags alone are refused (HTTP 400), but still carry over to the next text,
 			# and so do their indexes.
-			keptParts, keptVoices, keptIndexes, carried = [], [], [], []
-			for text, voice, indexes in zip(parts, voices, byPart):
+			keptParts, keptIndexes, carried = [], [], []
+			for inputs, indexes in zip(parts, byPart):
 				carried += indexes
-				if _TAG.sub("", text).strip():
-					keptParts.append(text)
-					keptVoices.append(voice)
+				kept = []
+				for voice, text in inputs:
+					text = self._withTag(job.gen, text, voice)
+					if _TAG.sub("", text).strip():
+						_addInput(kept, voice, text)
+				if kept:
+					keptParts.append(kept)
 					keptIndexes.append(carried)
 					carried = []
-			parts, voices, byPart, trailing = keptParts, keptVoices, keptIndexes, carried + trailing
-		if job.sayAll and parts:
+			parts, byPart, trailing = keptParts, keptIndexes, carried + trailing
+		texts = [" ".join(text for voice, text in inputs) for inputs in parts]
+		if job.sayAll and texts:
 			# Jobs are planned in the order they're spoken, so this is the one before.
 			lastGen, lastPart = self._lastSayAllPart
 			job.previous = lastPart if lastGen == job.gen else None
-			self._lastSayAllPart = (job.gen, parts[-1])
-		job.parts = parts
-		job.voices = voices
+			self._lastSayAllPart = (job.gen, texts[-1])
+		job.parts = texts
+		job.inputs = parts
 		job.schedule = _IndexSchedule(self._reporter(job.gen), byPart, trailing)
 
 	def _speakJob(self, job):
@@ -1333,13 +1387,13 @@ class _SpeechWorker(threading.Thread):
 		if job.gen == gen and job.sayAll:
 			self._plan(job)
 			if job.parts:
-				self._prefetchNext(gen, job.parts[0], job.langOverride, self._context(job, 0), self._voiceOf(job, 0))
+				self._prefetchNext(gen, job.parts[0], job.langOverride, self._context(job, 0), self._inputsOf(job, 0))
 		return True
 
 	@staticmethod
-	def _voiceOf(job, part):
-		"""The voice job's part was tagged with; None for the chosen voice."""
-		return job.voices[part] if job is not None and job.voices else None
+	def _inputsOf(job, part):
+		"""job's part as (voice, text) inputs; None without a job."""
+		return job.inputs[part] if job is not None and job.inputs else None
 
 	@staticmethod
 	def _context(job, part):
@@ -1350,21 +1404,30 @@ class _SpeechWorker(threading.Thread):
 		following = job.parts[part + 1] if part + 1 < len(job.parts) else None
 		return (previous, following)
 
-	def _buildRequest(self, key, text, langOverride, modelId, context=(None, None), voice=None):
-		"""The speech request for text, and its (voice, model) pair.
-		context is (previous_text, next_text); voice is a tagged voice, None for the chosen one."""
+	def _buildRequest(self, key, text, langOverride, modelId, context=(None, None), inputs=None):
+		"""The speech request for text, and a (voice, model) pair per input; more than one means a dialogue.
+
+		context is (previous_text, next_text). inputs is text as (voice, text) pairs
+		from voice tags; several are sent as a dialogue where the model takes it."""
 		driver = self.driver
 		# Language priority: NVDA's language markup > the language setting > auto.
 		lang = langOverride or driver._language
-		voiceId = driver._voiceFor(voice)
-		body = driver._requestBody(self._textFor(text, modelId), lang, modelId)
-		if modelId not in _NO_CONTEXT_MODELS:
-			for field, value in zip(_CONTEXT_FIELDS, context):
-				if value and field not in _refused.get(modelId, ()):
-					body[field] = self._textFor(value, modelId)
+		inputs = [(driver._voiceFor(voice), text) for voice, text in inputs or [(None, text)]]
+		if len(inputs) > 1 and driver._dialogueFor(modelId):
+			# ElevenLabs allows only 100 characters of context here, so none is sent.
+			body = driver._dialogueBody([(v, self._textFor(t, modelId)) for v, t in inputs], lang, modelId)
+			url = f"{API_BASE}/v1/text-to-dialogue/stream"
+		else:
+			# Without dialogue, a part with several voices is spoken by the first.
+			inputs = inputs[:1]
+			body = driver._requestBody(self._textFor(text, modelId), lang, modelId)
+			if modelId not in _NO_CONTEXT_MODELS:
+				for field, value in zip(_CONTEXT_FIELDS, context):
+					if value and field not in _refused.get(modelId, ()):
+						body[field] = self._textFor(value, modelId)
+			url = f"{API_BASE}/v1/text-to-speech/{inputs[0][0]}/stream"
 		req = urlrequest.Request(
-			f"{API_BASE}/v1/text-to-speech/{voiceId}/stream"
-			f"?output_format={driver.outputFormat}",
+			f"{url}?output_format={driver.outputFormat}",
 			data=json.dumps(body).encode("utf-8"),
 			headers={
 				"xi-api-key": key,
@@ -1373,7 +1436,7 @@ class _SpeechWorker(threading.Thread):
 			},
 			method="POST",
 		)
-		return req, (voiceId, modelId)
+		return req, [(voiceId, modelId) for voiceId, text in inputs]
 
 	def _withTag(self, gen, text, voice=None):
 		"""Starts text with the tag still in effect and remembers text's last tag.
@@ -1397,26 +1460,31 @@ class _SpeechWorker(threading.Thread):
 			text = " ".join(_TAG.sub(" ", text).split())
 		return text
 
-	def _startDownload(self, req, pair):
-		firstUse = pair[1] != DEFAULT_MODEL and pair not in self._usedVoices
+	def _startDownload(self, req, pairs):
+		modelId = pairs[0][1]
+		firstUse = modelId != DEFAULT_MODEL and not self._usedVoices.issuperset(pairs)
 		download = _Download(
-			req, FIRST_USE_TIMEOUT if firstUse else _requestTimeout(pair[1]), self._connections
+			req, FIRST_USE_TIMEOUT if firstUse else _requestTimeout(modelId), self._connections
 		)
-		log.debug(f"ElevenLabs: request to {_modelInfo(pair[1]).name}: {json.loads(req.data)['text'][:200]!r}")
-		self._download = self._pending[pair] = download
+		body = json.loads(req.data)
+		text = body["text"] if "text" in body else " | ".join(i["text"] for i in body["inputs"])
+		log.debug(f"ElevenLabs: request to {_modelInfo(modelId).name}: {text[:200]!r}")
+		self._download = download
+		for pair in pairs:
+			self._pending[pair] = download
 		return download
 
-	def _prefetchNext(self, gen, text, langOverride, context=(None, None), voice=None):
+	def _prefetchNext(self, gen, text, langOverride, context=(None, None), inputs=None):
 		"""Starts the next part's download while the current part plays."""
 		key = self.driver._getApiKey()
 		if not key:
 			return
-		req, pair = self._buildRequest(key, text, langOverride, self.driver.model, context, voice)
+		req, pairs = self._buildRequest(key, text, langOverride, self.driver.model, context, inputs)
 		with self._lock:
 			if gen != self.generation or not self._running:
 				return
 			old = self._prefetch
-			self._prefetch = self._startDownload(req, pair)
+			self._prefetch = self._startDownload(req, pairs)
 		if old is not None:
 			old.abandon()
 
@@ -1474,19 +1542,19 @@ class _SpeechWorker(threading.Thread):
 					schedule.started(part)
 				return True
 			isUlaw = driver.outputFormat.startswith("ulaw")
-			req, pair = self._buildRequest(
-				key, text, langOverride, modelId, self._context(job, part), self._voiceOf(job, part)
+			req, pairs = self._buildRequest(
+				key, text, langOverride, modelId, self._context(job, part), self._inputsOf(job, part)
 			)
-			voiceId = pair[0]
-			firstUse = modelId != DEFAULT_MODEL and pair not in self._usedVoices
+			voiceId = pairs[0][0]
+			newVoices = [v for v, m in pairs if (v, m) not in self._usedVoices] if modelId != DEFAULT_MODEL else []
 			download = self._takePrefetch(req)
 			if download is None:
-				if not self._waitForPrevious(gen, pair):
+				if not self._waitForPrevious(gen, pairs):
 					return False
-				download = self._startDownload(req, pair)
+				download = self._startDownload(req, pairs)
 			if following:
 				download.whenDone(lambda: self._prefetchNext(
-					gen, following[0], langOverride, self._context(job, part + 1), self._voiceOf(job, part + 1)
+					gen, following[0], langOverride, self._context(job, part + 1), self._inputsOf(job, part + 1)
 				))
 			elif schedule is not None:
 				download.whenDone(schedule.downloaded)
@@ -1507,14 +1575,13 @@ class _SpeechWorker(threading.Thread):
 					if isinstance(chunk, Exception):
 						raise chunk
 					if player is None:
-						if firstUse:
-							self._usedVoices.add(pair)
+						self._usedVoices.update((v, modelId) for v in newVoices)
 						if download.firstAudio is not None:
 							log.debug(
 								f"ElevenLabs: {_modelInfo(modelId).name} first audio after "
 								f"{download.firstAudio - download.started:.2f} s, {len(text)} chars, "
 								f"{'kept' if download.reused else 'new'} connection"
-								f"{', first use of voice ' + voiceId if firstUse else ''}."
+								f"{', first use of voice ' + ', '.join(newVoices) if newVoices else ''}."
 							)
 						player = driver._getPlayer()
 						# None when the API delivers the whole speed on its own.
@@ -1561,6 +1628,12 @@ class _SpeechWorker(threading.Thread):
 					if self._waitBeforeRetry(gen):
 						continue
 					return False
+				# A refused dialogue proves nothing about the model or its voices, so
+				# the model just stops getting dialogues this session.
+				if not fedAudio and len(pairs) > 1 and _isRefusal(e.code) and e.code != 402 \
+						and _classifyRefusal(e.code, detail) != PROBE_ACCOUNT:
+					driver._refuseDialogue(modelId, f"HTTP {e.code}: {detail.strip()}")
+					continue
 				# Stability the model won't take is snapped to the presets.
 				if not fedAudio and _isRefusal(e.code) and "stability" in detail.lower() \
 						and driver._usePresetStability(modelId):
@@ -1648,14 +1721,15 @@ class _SpeechWorker(threading.Thread):
 		time.sleep(RETRY_DELAY)
 		return self._isCurrent(gen)
 
-	def _waitForPrevious(self, gen, pair):
+	def _waitForPrevious(self, gen, pairs):
 		"""Holds a new request back while an abandoned one is still waiting for its
 		answer; see PREVIOUS_REQUEST_GRACE. False if this utterance is cancelled."""
-		same = self._pending.get(pair)
-		while same is not None and same.is_alive():
-			if not self._isCurrent(gen):
-				return False
-			same.join(POLL_INTERVAL)
+		for pair in pairs:
+			same = self._pending.get(pair)
+			while same is not None and same.is_alive():
+				if not self._isCurrent(gen):
+					return False
+				same.join(POLL_INTERVAL)
 		previous = self._download
 		while previous is not None and previous.is_alive():
 			remaining = previous.started + PREVIOUS_REQUEST_GRACE - time.time()
@@ -1803,6 +1877,8 @@ class SynthDriver(BaseSynthDriver):
 		self._taggedVoiceId = None
 		# Voice tag names already logged as unknown.
 		self._unknownVoiceNames = set()
+		# Models that refused a dialogue this session.
+		self._dialogueRefused = set()
 		self._allVoices = OrderedDict()
 		self._voiceCategories = {}
 		self._voicesCache = OrderedDict()
@@ -1903,7 +1979,7 @@ class SynthDriver(BaseSynthDriver):
 				code = (item.lang or "").split("_")[0].lower()
 				langOverride = code if code in LANGUAGES and code != "auto" else None
 		text = " ".join(textParts).strip()
-		segments = self._voiceSegments(text) if tagged else ([(None, text)] if text else [])
+		segments = self._voiceSegments(text) if tagged else ([(None, text, False)] if text else [])
 		inSayAll = _isSayAllRunning()
 		# In say all, earlier speech may still be playing, so indexes wait their turn.
 		if not segments and not inSayAll:
@@ -2874,6 +2950,18 @@ class SynthDriver(BaseSynthDriver):
 	# A voice tag switches voice until the next one, also in later speech, or until
 	# speech is cancelled. An empty name is the chosen voice. Only used while audio tags are on.
 
+	def _dialogueFor(self, modelId):
+		"""Whether modelId gets text with several voices as one dialogue request.
+		ElevenLabs offers dialogue on v3 and v4, the models that take tags."""
+		return _modelInfo(modelId).tags and modelId not in self._dialogueRefused
+
+	def _refuseDialogue(self, modelId, reason):
+		self._dialogueRefused.add(modelId)
+		log.warning(
+			f"ElevenLabs: {_modelInfo(modelId).name} refused a dialogue, so voice tags start "
+			f"a new request for the rest of this session. {reason[:300]}"
+		)
+
 	def _voiceFor(self, voiceId):
 		"""voiceId if it can still be used, else the chosen voice."""
 		with self._voicesLock:
@@ -2882,22 +2970,22 @@ class SynthDriver(BaseSynthDriver):
 		return self.synthesisVoice
 
 	def _voiceSegments(self, text):
-		"""text split at its voice tags into (voice id, text) pairs, without the tags."""
-		pieces = _VOICE_TAG.split(text)
+		"""text split at its voice tags into (voice id, text, cutsIn) segments, without the tags.
+		cutsIn is True for a voice that comes in mid-sentence; see _cutsIn."""
 		voiceId = self._taggedVoice()
 		segments = []
-		# Every other piece is the name in a tag.
-		for i in range(0, len(pieces), 2):
-			if i:
-				voiceId = self._voiceNamed(pieces[i - 1], voiceId)
-			piece = pieces[i].strip()
-			if not piece:
-				continue
-			if segments and segments[-1][0] == voiceId:
-				# A tag repeating the voice already speaking costs no extra request.
-				segments[-1] = (voiceId, f"{segments[-1][1]} {piece}")
-			else:
-				segments.append((voiceId, piece))
+		start = 0
+		for match in [*_VOICE_TAG.finditer(text), None]:
+			end = match.start() if match else len(text)
+			piece = text[start:end].strip()
+			# A tag repeating the voice already speaking changes nothing.
+			if piece and segments and segments[-1][0] == voiceId:
+				segments[-1] = (voiceId, f"{segments[-1][1]} {piece}", segments[-1][2])
+			elif piece:
+				segments.append((voiceId, piece, bool(segments) and _cutsIn(text[:start])))
+			if match:
+				voiceId = self._voiceNamed(match.group(1), voiceId)
+				start = match.end()
 		self._setTaggedVoice(voiceId)
 		return segments
 
@@ -3132,6 +3220,15 @@ class SynthDriver(BaseSynthDriver):
 					and self._normalization in self._normalizationsFor(modelId):
 				body["apply_text_normalization"] = self._normalization
 		body["voice_settings"] = self._voiceSettings(modelId, plain, probe)
+		return body
+
+	def _dialogueBody(self, inputs, lang, modelId):
+		"""The JSON body of a dialogue request for (voice, text) inputs, with _requestBody's settings."""
+		body = self._requestBody(None, lang, modelId)
+		del body["text"]
+		settings = body.pop("voice_settings")
+		body["inputs"] = [{"text": text, "voice_id": voiceId} for voiceId, text in inputs]
+		body["settings"] = {_DIALOGUE_SETTINGS[n]: v for n, v in settings.items() if n in _DIALOGUE_SETTINGS}
 		return body
 
 	def _voiceSettings(self, modelId, plain=False, probe=False):

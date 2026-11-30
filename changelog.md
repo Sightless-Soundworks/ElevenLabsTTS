@@ -1,3 +1,6 @@
+V2.2.1 (11/30/2026):
+Voice changes in text are now sent as a dialogue rather than a new request for each new voice, unless the change happens in the middle of a sentence.
+
 V2.2 (11/29/2026):
 You can now use voice tags to change to a new voice.
 
