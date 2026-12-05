@@ -33,9 +33,9 @@ addon_info = AddonInfo(
 	# Documentation file name
 	addon_docFileName="readme.html",
 	# Minimum NVDA version supported (e.g. "2019.3.0", minor version is optional)
-	# 2024.4 is the first version that tells whether the user started say all, which
-	# decides when the synthesizer for navigation speaks.
-	addon_minimumNVDAVersion="2024.4",
+	# 2023.1 is the first version that tells whether NVDA is still starting, which
+	# decides whether the synthesizer for navigation takes over when ElevenLabs can't start.
+	addon_minimumNVDAVersion="2023.1",
 	# Last NVDA version supported/tested (e.g. "2024.4.0", ideally more recent than minimum version)
 	addon_lastTestedNVDAVersion="2026.1",
 	# Add-on update channel (default is None, denoting stable releases,

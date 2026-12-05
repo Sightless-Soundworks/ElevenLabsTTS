@@ -20,6 +20,7 @@ import queue
 import re
 import select
 import struct
+import sys
 import threading
 import time
 import unicodedata
@@ -642,14 +643,15 @@ def _isSayAllRunning():
 
 
 def _sayAllKnowsItsStart():
-	"""Whether NVDA records who started say all (startedFromScript, added in 2024.x)."""
+	"""Whether NVDA records who started say all (startedFromScript, added in 2024.4)."""
 	global _sayAllKnowsStart
 	if _sayAllKnowsStart is None:
 		# The attribute only exists once say all has run, so readText's parameters tell.
+		# Read from the class, as NVDA creates the handler only after loading the synthesizer.
 		try:
 			import inspect
 			_sayAllKnowsStart = "startedFromScript" in inspect.signature(
-				type(sayAll.SayAllHandler).readText
+				sayAll._SayAllHandler.readText
 			).parameters
 		except Exception:
 			_sayAllKnowsStart = False
@@ -657,6 +659,35 @@ def _sayAllKnowsItsStart():
 
 
 _sayAllKnowsStart = None
+# Up to NVDA 2024.3, only NVDA's own say all commands start say all from these
+# modules, and those are what NVDA 2024.4 counts as started by the user.
+_SAY_ALL_COMMAND_MODULES = ("globalCommands", "documentBase")
+# Resumes say all after skim reading, which leaves who started it as it was.
+_SAY_ALL_RESUME_MODULE = "scriptHandler"
+
+
+def _installSayAllStartTracker():
+	"""Records who started say all where NVDA doesn't, as NVDA 2024.4 does; see _isUserSayAll."""
+	if _sayAllKnowsItsStart():
+		return
+	try:
+		handlerClass = sayAll._SayAllHandler
+	except AttributeError:
+		log.debugWarning("ElevenLabs: can't tell who starts say all in this NVDA version.")
+		return
+	for name in ("readText", "readObjects"):
+		original = getattr(handlerClass, name, None)
+		if original is None or getattr(original, "_elevenLabsStart", False):
+			continue
+
+		def tracked(self, *args, _original=original, **kwargs):
+			caller = sys._getframe(1).f_globals.get("__name__")
+			if caller != _SAY_ALL_RESUME_MODULE:
+				self._elevenLabsUserStarted = caller in _SAY_ALL_COMMAND_MODULES
+			return _original(self, *args, **kwargs)
+
+		tracked._elevenLabsStart = True
+		setattr(handlerClass, name, tracked)
 
 
 def _isNvdaStarting():
@@ -675,7 +706,8 @@ def _isUserSayAll():
 	if not _isSayAllRunning():
 		return False
 	if not _sayAllKnowsItsStart():
-		return True
+		# Recorded by _installSayAllStartTracker.
+		return bool(getattr(sayAll.SayAllHandler, "_elevenLabsUserStarted", True))
 	return bool(getattr(sayAll.SayAllHandler, "startedFromScript", False))
 
 
@@ -2077,6 +2109,7 @@ class SynthDriver(BaseSynthDriver):
 		self._migrateLegacyVariantSetting()
 		self._loadSavedModel()
 		_installTagFilter()
+		_installSayAllStartTracker()
 		self._worker = _SpeechWorker(self)
 		# Everything in here may raise on purpose: NVDA then tells the user and falls
 		# back to a working synthesizer. terminate() is not called in that case.
