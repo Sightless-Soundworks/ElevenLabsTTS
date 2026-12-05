@@ -297,3 +297,20 @@ msgstr "Memorizza le &frasi nella cache"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Memorizza le frasi nella cache"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Voci integrate e clonate"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Solo voci integrate"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Solo voci clonate"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Voci da mostrare:"

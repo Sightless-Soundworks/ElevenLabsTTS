@@ -296,3 +296,20 @@ msgstr "Gardar as locucións na caché"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Gardar as locucións na caché"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Voces integradas e clonadas"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Só voces integradas"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Só voces clonadas"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Voces que amosar:"

@@ -295,3 +295,20 @@ msgstr "Gem ytringer i &cache"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Gem ytringer i cache"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Indbyggede og klonede stemmer"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Kun indbyggede stemmer"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Kun klonede stemmer"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Stemmer, der vises:"

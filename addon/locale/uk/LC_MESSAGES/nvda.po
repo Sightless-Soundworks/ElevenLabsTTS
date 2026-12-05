@@ -297,3 +297,20 @@ msgstr "&Кешувати висловлювання"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Кешувати висловлювання"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Вбудовані та клоновані голоси"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Лише вбудовані голоси"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Лише клоновані голоси"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Показувати голоси:"

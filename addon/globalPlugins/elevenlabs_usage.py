@@ -39,6 +39,15 @@ except Exception:
 CATEGORY = _("ElevenLabs speech synthesizer")
 # Translators: title of the dialog for the API key, and of messages about the key.
 KEY_TITLE = _("ElevenLabs API Key")
+# The choices for which voices the voice list shows, as saved in "voiceTypes".
+VOICE_TYPES = (
+	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+	(_settings.VOICES_ALL, _("Built-in and cloned voices")),
+	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+	(_settings.VOICES_BUILT_IN, _("Built-in voices only")),
+	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+	(_settings.VOICES_CLONED, _("Cloned voices only")),
+)
 
 
 def _sayFromThread(text):
@@ -269,6 +278,18 @@ class ElevenLabsSettingsPanel(SettingsPanel):
 			choices=labels,
 		)
 		self._navigationList.SetSelection(self._navigationNames.index(saved) if saved else 0)
+		voiceTypes = _settings.get("voiceTypes", _settings.VOICES_ALL)
+		self._voiceTypeIds = [typeId for typeId, label in VOICE_TYPES]
+		self._voiceTypeList = helper.addLabeledControl(
+			# Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+			# the voice list in NVDA's voice settings shows.
+			_("&Voices to show:"),
+			wx.Choice,
+			choices=[label for typeId, label in VOICE_TYPES],
+		)
+		self._voiceTypeList.SetSelection(
+			self._voiceTypeIds.index(voiceTypes) if voiceTypes in self._voiceTypeIds else 0
+		)
 
 	def _fillKeyList(self, selected):
 		"""Lists the saved keys, with selected chosen, or the first if it isn't saved."""
@@ -351,6 +372,13 @@ class ElevenLabsSettingsPanel(SettingsPanel):
 		name = self._navigationNames[self._navigationList.GetSelection()]
 		if name != _settings.get("navigationSynth"):
 			_setNavigationSynth(name)
+		voiceTypes = self._voiceTypeIds[self._voiceTypeList.GetSelection()]
+		if voiceTypes != _settings.get("voiceTypes", _settings.VOICES_ALL):
+			with _settings.editing() as settings:
+				settings["voiceTypes"] = voiceTypes
+			synth = _elevenLabs()
+			if synth is not None:
+				synth.voiceTypesChanged()
 		keyId, keyName = self._selectedKey()
 		if keyId is not None and keyId != _settings.activeKeyId() and not _settings.setActiveKey(keyId):
 			# Translators: shown when the chosen API key can't be put in use.

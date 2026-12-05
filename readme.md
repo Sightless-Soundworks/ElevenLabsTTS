@@ -51,6 +51,12 @@ The name doesn't have to be complete: [voice="name"] also finds a voice named "n
 
 Note: Activating "Enable audio tags" also lets you use tags supported by the ElevenLabs API, although tags such as [whispers] stay with the voice they were given to, so a new voice starts without them.
 
+## Voice list
+
+ElevenLabs' built-in voices come first in the voice list, followed by your cloned voices, each in alphabetical order. Any other voices on your account, such as voices you designed or added from the Voice Library, are listed with the cloned voices.
+
+To list only one of the two groups, choose "Built-in voices only" or "Cloned voices only" under "Voices to show" in the ElevenLabs TTS category of NVDA's settings. If you have no usable voices of the chosen kind, all voices are listed. Voice tags can still switch to any voice on your account.
+
 ## Cache
 
 While "Cache utterances" is checked in NVDA's voice settings, which it is by default, the add-on keeps the audio of what ElevenLabs has spoken. When the same text is spoken again with the same voice, model and settings, it's played from the cache, without asking ElevenLabs and without spending credits. In say all, the text around each sentence is sent along with it, so a sentence only comes from the cache if the text around it is the same too.

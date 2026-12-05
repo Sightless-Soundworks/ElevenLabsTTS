@@ -297,3 +297,20 @@ msgstr "&Ярианы хэсгүүдийг кэшлэх"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Ярианы хэсгүүдийг кэшлэх"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Суулгагдсан болон хуулбарласан дуу хоолой"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Зөвхөн суулгагдсан дуу хоолой"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Зөвхөн хуулбарласан дуу хоолой"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "Харуулах &дуу хоолой:"

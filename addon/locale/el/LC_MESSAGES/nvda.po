@@ -299,3 +299,20 @@ msgstr "&Προσωρινή αποθήκευση εκφωνήσεων"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Προσωρινή αποθήκευση εκφωνήσεων"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Ενσωματωμένες και κλωνοποιημένες φωνές"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Μόνο ενσωματωμένες φωνές"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Μόνο κλωνοποιημένες φωνές"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Φωνές προς εμφάνιση:"

@@ -14,6 +14,7 @@ import hashlib
 import http.client
 import io
 import json
+import locale
 import math
 import queue
 import re
@@ -522,6 +523,15 @@ def _languageName(langId, englishName):
 		return englishName
 
 
+def _alphabetical(name):
+	"""A sort key for name in the alphabetical order of the user's language."""
+	try:
+		# NVDA sets Python's locale to its own language.
+		return locale.strxfrm(name.casefold())
+	except Exception:
+		return name.casefold()
+
+
 def _requestTimeout(modelId):
 	return REALTIME_REQUEST_TIMEOUT if _modelInfo(modelId).realtime else REQUEST_TIMEOUT
 
@@ -735,6 +745,20 @@ def _openVoicePanels():
 			yield window
 		else:
 			pending.extend(window.GetChildren())
+
+
+def _refillVoiceBox(panel, synth):
+	"""Puts synth's voices in panel's voice box, which NVDA only fills when it's made."""
+	box = getattr(panel, "voiceList", None)
+	if box is None:
+		return
+	voices = list(synth.availableVoices.values())
+	# NVDA's handler for the box looks the chosen voice up here.
+	panel._voices = voices
+	box.SetItems([voice.displayName for voice in voices])
+	ids = [voice.id for voice in voices]
+	if synth.voice in ids:
+		box.SetSelection(ids.index(synth.voice))
 
 
 def _sizerWindows(item):
@@ -2317,11 +2341,12 @@ class SynthDriver(BaseSynthDriver):
 		with self._allSettingsVisible():
 			super().saveSettings()
 
-	def _refreshGui(self, changedSetting=None):
+	def _refreshGui(self, changedSetting=None, voices=False):
 		"""Brings NVDA's settings ring up to date after a list or the model changed.
 
 		With changedSetting, an open voice settings panel also shows or hides the
-		settings that depend on it, as NVDA does itself when the voice changes."""
+		settings that depend on it, as NVDA does itself when the voice changes.
+		With voices, its voice box is filled again."""
 		def refresh():
 			if getSynth() is not self:
 				return
@@ -2329,6 +2354,9 @@ class SynthDriver(BaseSynthDriver):
 				ring = getattr(globalVars, "settingsRing", None)
 				if ring is not None:
 					ring.updateSupportedSettings(self)
+				if voices:
+					for panel in _openVoicePanels():
+						_refillVoiceBox(panel, self)
 				if changedSetting:
 					for panel in _openVoicePanels():
 						panel.updateDriverSettings(changedSetting=changedSetting)
@@ -2627,15 +2655,38 @@ class SynthDriver(BaseSynthDriver):
 		return _settings.get("checkVoices", True) is False
 
 	def _rebuildVoiceList(self):
-		"""Rebuilds the list NVDA sees, leaving out voices known to be unusable."""
+		"""Rebuilds the list NVDA sees, leaving out voices known to be unusable.
+		ElevenLabs' own voices come first, then the cloned ones, each in alphabetical order."""
 		with self._voicesLock:
-			usable = OrderedDict(
-				(voiceId, VoiceInfo(voiceId, name))
-				for voiceId, name in self._allVoices.items()
+			voices = [
+				(voiceId, name) for voiceId, name in self._allVoices.items()
 				if voiceId not in self._unusableVoices
-			)
+			]
+			voices.sort(key=lambda voice: (not self._isBuiltIn(voice[0]), _alphabetical(voice[1])))
+			usable = OrderedDict((voiceId, VoiceInfo(voiceId, name)) for voiceId, name in voices)
 			self._voicesCache = usable
 		return usable
+
+	def _isBuiltIn(self, voiceId):
+		"""Whether a voice is one of ElevenLabs' own; any other counts as cloned."""
+		return self._voiceCategories.get(voiceId) == "premade"
+
+	def _shownVoices(self):
+		"""The usable voices of the types chosen in the ElevenLabs TTS settings, or every
+		usable voice if none is of those types. Called with _voicesLock held."""
+		voiceTypes = _settings.get("voiceTypes", _settings.VOICES_ALL)
+		if voiceTypes not in (_settings.VOICES_BUILT_IN, _settings.VOICES_CLONED):
+			return self._voicesCache
+		builtIn = voiceTypes == _settings.VOICES_BUILT_IN
+		shown = OrderedDict(
+			(voiceId, info) for voiceId, info in self._voicesCache.items()
+			if self._isBuiltIn(voiceId) == builtIn
+		)
+		return shown or self._voicesCache
+
+	def voiceTypesChanged(self):
+		"""Shows the voice types now chosen in the ElevenLabs TTS settings."""
+		self._refreshGui(voices=True)
 
 	def _checkVoicesAtStartup(self):
 		"""Makes sure a voice speaks before NVDA uses the synthesizer.
@@ -3026,11 +3077,12 @@ class SynthDriver(BaseSynthDriver):
 		# Overrides the property rather than NVDA's _getAvailableVoices hook, so
 		# the list is never cached and always current.
 		with self._voicesLock:
-			return OrderedDict(self._voicesCache)
+			return OrderedDict(self._shownVoices())
 
 	def _get_voice(self):
+		# A voice of a type that isn't shown is replaced by the first one shown.
 		with self._voicesLock:
-			voices = self._voicesCache
+			voices = self._shownVoices()
 			if self._voiceId in voices:
 				return self._voiceId
 			return next(iter(voices)) if voices else FALLBACK_VOICE_ID

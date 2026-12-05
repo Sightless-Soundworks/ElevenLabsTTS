@@ -293,3 +293,20 @@ msgstr "발화 캐시하기 (&C)"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "발화 캐시하기"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "기본 제공 음성 및 복제된 음성"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "기본 제공 음성만"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "복제된 음성만"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "표시할 음성(&V):"

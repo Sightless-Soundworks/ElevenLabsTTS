@@ -298,3 +298,20 @@ msgstr "ಉಚ್ಚಾರಣೆಗಳನ್ನು &ಕ್ಯಾಶ್ ಮಾಡ
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "ಉಚ್ಚಾರಣೆಗಳನ್ನು ಕ್ಯಾಶ್ ಮಾಡಿ"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "ಅಂತರ್ನಿರ್ಮಿತ ಮತ್ತು ಕ್ಲೋನ್ ಮಾಡಿದ ಧ್ವನಿಗಳು"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "ಅಂತರ್ನಿರ್ಮಿತ ಧ್ವನಿಗಳು ಮಾತ್ರ"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "ಕ್ಲೋನ್ ಮಾಡಿದ ಧ್ವನಿಗಳು ಮಾತ್ರ"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "ತೋರಿಸಬೇಕಾದ &ಧ್ವನಿಗಳು:"

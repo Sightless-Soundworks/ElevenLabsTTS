@@ -17,6 +17,11 @@ import globalVars
 from logHandler import log
 
 SETTINGS_FILENAME = "elevenlabs_settings.json"
+# What "voiceTypes" may be: the voice list shows ElevenLabs' own voices, the
+# account's cloned ones, or both.
+VOICES_ALL = "all"
+VOICES_BUILT_IN = "builtIn"
+VOICES_CLONED = "cloned"
 
 _lock = threading.RLock()
 # The parsed file, loaded on first use. Only this module writes the file.

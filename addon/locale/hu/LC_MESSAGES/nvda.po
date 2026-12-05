@@ -299,3 +299,20 @@ msgstr "Kimondott szövegek gyorsító&tárazása"
 #. Translators: name of a setting in the settings ring.
 msgid "Cache utterances"
 msgstr "Kimondott szövegek gyorsítótárazása"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in and cloned voices"
+msgstr "Beépített és klónozott hangok"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Built-in voices only"
+msgstr "Csak beépített hangok"
+
+#. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
+msgid "Cloned voices only"
+msgstr "Csak klónozott hangok"
+
+#. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
+#. the voice list in NVDA's voice settings shows.
+msgid "&Voices to show:"
+msgstr "&Megjelenítendő hangok:"
