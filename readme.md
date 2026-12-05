@@ -15,6 +15,8 @@ This add-on gives NVDA an ElevenLabs speech synthesizer. It uses the ElevenLabs 
 
 Your keys are stored encrypted for your Windows user in elevenlabs_settings.json in your NVDA configuration folder, so they only work for the same Windows user on the same computer.
 
+The add-on works with NVDA 2024.4 and later. Speeds ElevenLabs can't deliver itself are made with a time stretcher that comes with NVDA from version 2025.1. In older versions, the rate covers only ElevenLabs' own speeds, from 0.7 to 1.2 times normal speed, "Rate boost" isn't shown, and the rate isn't shown at all for models without a speed setting, such as Eleven v3 and v4.
+
 ## Several API keys
 
 You can save several API keys, for example for different ElevenLabs accounts, and choose which one to use in the "API key" list in the ElevenLabs TTS category. The key you choose is used once you press OK or Apply, and ElevenLabs is loaded again with it if it's your synthesizer. Use "Rename..." to change the name of the key chosen in the list, and "Remove" to remove it. These two take effect at once. If you remove the key in use, the first key left is used instead.

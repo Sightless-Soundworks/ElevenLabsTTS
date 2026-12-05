@@ -6,7 +6,7 @@
 #
 # All speech is sent to ElevenLabs and counts towards your API usage. Speeds
 # the API can't deliver itself are made locally with sonic, which NVDA ships
-# from 2025.1 onwards, hence the minimum version.
+# from 2025.1 onwards; older versions only get the API's own speeds.
 
 import array
 import bisect
@@ -364,13 +364,22 @@ def _sonicStreamFactory():
 	if _sonicStreamClass is None and not _sonicUnavailable:
 		try:
 			from synthDrivers._sonic import SonicStream, initialize
+		except ImportError:
+			# Expected before NVDA 2025.1, so not an error.
+			_sonicUnavailable = True
+			log.info(
+				"ElevenLabs: this NVDA version has no sonic, so the rate is limited to the speeds "
+				"the API itself offers, without rate boost."
+			)
+			return None
+		try:
 			initialize()
 			_sonicStreamClass = SonicStream
 		except Exception:
 			_sonicUnavailable = True
 			log.error(
-				"ElevenLabs: sonic is unavailable, so the rate is limited to the speeds "
-				"the API itself offers. NVDA 2025.1 or later is required.",
+				"ElevenLabs: sonic could not be loaded, so the rate is limited to the speeds "
+				"the API itself offers.",
 				exc_info=True,
 			)
 	return _sonicStreamClass
@@ -2295,12 +2304,16 @@ class SynthDriver(BaseSynthDriver):
 			return ()
 		info = _modelInfo(self._modelId)
 		presets = self._modelId in self._presetStabilityModels
+		sonic = _sonicStreamFactory() is not None
 		# Shown only if the model takes them, besides the voice_settings in _SETTING_API_NAMES.
 		shown = {
 			LANGUAGE_SETTING_ID: info.languageCode,
 			"audioTags": info.tags,
 			"stability": "stability" in info.settings and not presets,
 			"stabilityPreset": "stability" in info.settings and presets,
+			# Without sonic, only the API's own speed changes the rate.
+			"rate": sonic or "speed" in info.settings,
+			"rateBoost": sonic,
 		}
 		return tuple(
 			s for s in self._allSettings
@@ -2440,10 +2453,15 @@ class SynthDriver(BaseSynthDriver):
 		return OUTPUT_FORMATS[self._formatIndex][0]
 
 	def _get_speechSpeed(self):
-		"""The speed the user asked for: NVDA's 0-100 rate, normal speed at 50."""
-		fastest = SPEED_AT_MAX_RATE_BOOSTED if self._rateBoost else SPEED_AT_MAX_RATE
+		"""The speed the user asked for: NVDA's 0-100 rate, normal speed at 50.
+		Without sonic, the rate spans only the speeds the API offers."""
+		if _sonicStreamFactory() is None:
+			slowest, fastest = API_SPEED_RANGE
+		else:
+			slowest = SPEED_AT_MIN_RATE
+			fastest = SPEED_AT_MAX_RATE_BOOSTED if self._rateBoost else SPEED_AT_MAX_RATE
 		if self._rate <= 50:
-			speed = SPEED_AT_MIN_RATE + (self._rate / 50.0) * (SPEED_AT_RATE_50 - SPEED_AT_MIN_RATE)
+			speed = slowest + (self._rate / 50.0) * (SPEED_AT_RATE_50 - slowest)
 		else:
 			speed = SPEED_AT_RATE_50 + ((self._rate - 50) / 50.0) * (fastest - SPEED_AT_RATE_50)
 		return round(speed, 2)
