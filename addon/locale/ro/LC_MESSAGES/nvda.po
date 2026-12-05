@@ -285,3 +285,13 @@ msgstr "Cheia API nu a putut fi eliminată. Consultați jurnalul NVDA pentru det
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "Cheia API nu a putut fi selectată. Consultați jurnalul NVDA pentru detalii."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "Păstrează &enunțurile în cache"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "Păstrează enunțurile în cache"

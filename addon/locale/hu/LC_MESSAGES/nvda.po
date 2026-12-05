@@ -289,3 +289,13 @@ msgstr "Az API-kulcs nem távolítható el. A részletekért lásd az NVDA napl�
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "Az API-kulcs nem választható ki. A részletekért lásd az NVDA naplóját."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "Kimondott szövegek gyorsító&tárazása"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "Kimondott szövegek gyorsítótárazása"

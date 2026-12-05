@@ -284,3 +284,13 @@ msgstr "មិនអាចលុបសោ API បានទេ។ សូមមើ
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "មិនអាចជ្រើសរើសសោ API បានទេ។ សូមមើលកំណត់ហេតុ NVDA សម្រាប់ព័ត៌មានលម្អិត។"
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "រក្សាទុកការនិយាយក្នុងឃ្លាំងសម្ងាត់ (&C)"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "រក្សាទុកការនិយាយក្នុងឃ្លាំងសម្ងាត់"

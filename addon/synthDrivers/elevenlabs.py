@@ -161,6 +161,9 @@ NORMALIZATIONS = OrderedDict((
 ))
 DEFAULT_SPLIT_TEXT = True
 DEFAULT_AUDIO_TAGS = False
+DEFAULT_USE_CACHE = True
+# The most audio the cache keeps, about six minutes at 44.1 kHz.
+CACHE_MAX_BYTES = 32 * 1024 * 1024
 
 # Audio tags. NVDA drops square brackets before speech reaches a driver, so while
 # tags are on, those of a tag are swapped for private use characters, which NVDA
@@ -981,16 +984,62 @@ class _ConnectionPool:
 			conn.close()
 
 
+class _AudioCache:
+	"""The audio of finished requests, so speech said again costs no credits.
+
+	Kept in memory, so it is emptied when NVDA exits. The least recently used goes first."""
+
+	def __init__(self, maxBytes):
+		self._maxBytes = maxBytes
+		self._lock = threading.Lock()
+		# Audio by request, as _Download.key, least recently used first.
+		self._entries = OrderedDict()
+		self._size = 0
+
+	def get(self, key):
+		"""The audio cached for key, or None."""
+		with self._lock:
+			audio = self._entries.get(key)
+			if audio is not None:
+				self._entries.move_to_end(key)
+			return audio
+
+	def put(self, key, audio):
+		# One long text mustn't push out everything else.
+		if not audio or len(audio) > self._maxBytes // 4:
+			return
+		with self._lock:
+			old = self._entries.pop(key, None)
+			if old is not None:
+				self._size -= len(old)
+			self._entries[key] = audio
+			self._size += len(audio)
+			while self._size > self._maxBytes:
+				dropped = self._entries.popitem(last=False)[1]
+				self._size -= len(dropped)
+
+	def clear(self):
+		with self._lock:
+			self._entries.clear()
+			self._size = 0
+
+
+# Shared by every driver instance, so it outlives loading the driver again.
+_audioCache = _AudioCache(CACHE_MAX_BYTES)
+
+
 class _Download(threading.Thread):
 	"""One request on a thread of its own, so speech can move on without waiting for it."""
 
 	daemon = True
 
-	def __init__(self, req, timeout, pool=None):
+	def __init__(self, req, timeout, pool=None, cache=None):
 		super().__init__(name="ElevenLabsDownload")
 		self._req = req
 		self._timeout = timeout
 		self._pool = pool
+		# Gets the audio once all of it has arrived; None to keep nothing.
+		self._cache = cache
 		# Whether the request went over a connection kept from an earlier one.
 		self.reused = False
 		self._onDone = None
@@ -1035,6 +1084,7 @@ class _Download(threading.Thread):
 
 	def run(self):
 		conn = resp = None
+		received = []
 		try:
 			opened = self._pool.request(self._req, self._timeout) if self._pool is not None else None
 			if opened is None:
@@ -1051,6 +1101,8 @@ class _Download(threading.Thread):
 					break
 				if self.firstAudio is None:
 					self.firstAudio = time.time()
+				if self._cache is not None:
+					received.append(chunk)
 				self.chunks.put(chunk)
 			else:
 				return
@@ -1067,9 +1119,37 @@ class _Download(threading.Thread):
 				self._pool.release(self._req.host, conn, resp)
 			elif resp is not None:
 				resp.close()
+		# Only complete audio is cached, so an abandoned request is asked again.
+		if self._cache is not None:
+			self._cache.put(self.key, b"".join(received))
 		# Before b"", so the next part starts before this one ends.
 		self._finish()
 		self.chunks.put(b"")
+
+
+class _CachedDownload:
+	"""Audio from the cache, handed out as a _Download hands out what arrives."""
+
+	reused = False
+	done = True
+	firstAudio = None
+
+	def __init__(self, key, audio):
+		self.key = key
+		self.started = time.time()
+		self.chunks = queue.Queue()
+		for start in range(0, len(audio), CHUNK_SIZE):
+			self.chunks.put(audio[start:start + CHUNK_SIZE])
+		self.chunks.put(b"")
+
+	def whenDone(self, callback):
+		callback()
+
+	def abandon(self):
+		pass
+
+	def is_alive(self):
+		return False
 
 
 class _IndexSchedule:
@@ -1464,15 +1544,30 @@ class _SpeechWorker(threading.Thread):
 		modelId = pairs[0][1]
 		firstUse = modelId != DEFAULT_MODEL and not self._usedVoices.issuperset(pairs)
 		download = _Download(
-			req, FIRST_USE_TIMEOUT if firstUse else _requestTimeout(modelId), self._connections
+			req, FIRST_USE_TIMEOUT if firstUse else _requestTimeout(modelId), self._connections,
+			_audioCache if self.driver.useCache else None,
 		)
-		body = json.loads(req.data)
-		text = body["text"] if "text" in body else " | ".join(i["text"] for i in body["inputs"])
-		log.debug(f"ElevenLabs: request to {_modelInfo(modelId).name}: {text[:200]!r}")
+		log.debug(f"ElevenLabs: request to {_modelInfo(modelId).name}: {self._requestText(req)[:200]!r}")
 		self._download = download
 		for pair in pairs:
 			self._pending[pair] = download
 		return download
+
+	@staticmethod
+	def _requestText(req):
+		body = json.loads(req.data)
+		return body["text"] if "text" in body else " | ".join(i["text"] for i in body["inputs"])
+
+	def _cachedDownload(self, req, modelId):
+		"""req's audio from the cache, or None if it isn't there or the cache is off."""
+		if not self.driver.useCache:
+			return None
+		key = (req.full_url, req.data)
+		audio = _audioCache.get(key)
+		if audio is None:
+			return None
+		log.debug(f"ElevenLabs: {_modelInfo(modelId).name} audio from the cache: {self._requestText(req)[:200]!r}")
+		return _CachedDownload(key, audio)
 
 	def _prefetchNext(self, gen, text, langOverride, context=(None, None), inputs=None):
 		"""Starts the next part's download while the current part plays."""
@@ -1480,6 +1575,9 @@ class _SpeechWorker(threading.Thread):
 		if not key:
 			return
 		req, pairs = self._buildRequest(key, text, langOverride, self.driver.model, context, inputs)
+		if self.driver.useCache and _audioCache.get((req.full_url, req.data)) is not None:
+			# Played from the cache, so there is nothing to fetch.
+			return
 		with self._lock:
 			if gen != self.generation or not self._running:
 				return
@@ -1547,7 +1645,7 @@ class _SpeechWorker(threading.Thread):
 			)
 			voiceId = pairs[0][0]
 			newVoices = [v for v, m in pairs if (v, m) not in self._usedVoices] if modelId != DEFAULT_MODEL else []
-			download = self._takePrefetch(req)
+			download = self._takePrefetch(req) or self._cachedDownload(req, modelId)
 			if download is None:
 				if not self._waitForPrevious(gen, pairs):
 					return False
@@ -1841,6 +1939,16 @@ class SynthDriver(BaseSynthDriver):
 			# Translators: name of a setting in the settings ring.
 			displayName=_("Audio tags"),
 		),
+		BooleanDriverSetting(
+			"useCache",
+			# Translators: label of a checkbox in voice settings. Speech said before is then
+			# played again without asking ElevenLabs, which saves credits.
+			pgettext("label", "Cache utterances"),
+			availableInSettingsRing=True,
+			defaultVal=DEFAULT_USE_CACHE,
+			# Translators: name of a setting in the settings ring.
+			displayName=_("Cache utterances"),
+		),
 	)
 	_supportedCommands = {IndexCommand, LangChangeCommand}
 	supportedNotifications = {synthIndexReached, synthDoneSpeaking}
@@ -1873,6 +1981,7 @@ class SynthDriver(BaseSynthDriver):
 		self._speakerBoost = DEFAULT_SPEAKER_BOOST
 		self._splitText = DEFAULT_SPLIT_TEXT
 		self._audioTags = DEFAULT_AUDIO_TAGS
+		self._useCache = DEFAULT_USE_CACHE
 		# The voice the last voice tag switched to; None for the chosen voice.
 		self._taggedVoiceId = None
 		# Voice tag names already logged as unknown.
@@ -3467,6 +3576,15 @@ class SynthDriver(BaseSynthDriver):
 
 	def _set_audioTags(self, value):
 		self._audioTags = bool(value)
+
+	def _get_useCache(self):
+		return self._useCache
+
+	def _set_useCache(self, value):
+		self._useCache = bool(value)
+		if not self._useCache:
+			# Nothing is played from it any more, so the memory is given back.
+			_audioCache.clear()
 
 	def _get_rateBoost(self):
 		return self._rateBoost

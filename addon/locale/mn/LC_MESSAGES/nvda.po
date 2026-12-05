@@ -287,3 +287,13 @@ msgstr "API түлхүүрийг устгаж чадсангүй. Дэлгэрэ
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "API түлхүүрийг сонгож чадсангүй. Дэлгэрэнгүйг NVDA-гийн бүртгэлээс харна уу."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "&Ярианы хэсгүүдийг кэшлэх"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "Ярианы хэсгүүдийг кэшлэх"

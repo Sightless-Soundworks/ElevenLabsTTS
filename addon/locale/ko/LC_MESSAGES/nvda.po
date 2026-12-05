@@ -283,3 +283,13 @@ msgstr "API 키를 제거할 수 없습니다. 자세한 내용은 NVDA 로그�
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "API 키를 선택할 수 없습니다. 자세한 내용은 NVDA 로그를 확인하세요."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "발화 캐시하기 (&C)"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "발화 캐시하기"

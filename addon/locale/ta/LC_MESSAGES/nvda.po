@@ -288,3 +288,13 @@ msgstr "API விசையை அகற்ற முடியவில்லை
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "API விசையைத் தேர்ந்தெடுக்க முடியவில்லை. விவரங்களுக்கு NVDA பதிவைப் பார்க்கவும்."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "பேச்சுகளைத் தேக்ககத்தில் சேமி (&C)"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "பேச்சுகளைத் தேக்ககத்தில் சேமி"

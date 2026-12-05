@@ -282,3 +282,13 @@ msgstr "无法删除 API 密钥。详情请查看 NVDA 日志。"
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "无法选择 API 密钥。详情请查看 NVDA 日志。"
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "缓存语句(&C)"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "缓存语句"

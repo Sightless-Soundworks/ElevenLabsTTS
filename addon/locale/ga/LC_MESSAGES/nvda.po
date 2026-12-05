@@ -288,3 +288,13 @@ msgstr "Níorbh fhéidir an eochair API a bhaint. Féach ar loga NVDA le haghaid
 #. Translators: shown when the chosen API key can't be put in use.
 msgid "The API key could not be chosen. See the NVDA log for details."
 msgstr "Níorbh fhéidir an eochair API a roghnú. Féach ar loga NVDA le haghaidh sonraí."
+
+#. Translators: label of a checkbox in voice settings. Speech said before is then
+#. played again without asking ElevenLabs, which saves credits.
+msgctxt "label"
+msgid "Cache utterances"
+msgstr "Cuir cainteanna i d&taisce"
+
+#. Translators: name of a setting in the settings ring.
+msgid "Cache utterances"
+msgstr "Cuir cainteanna i dtaisce"
