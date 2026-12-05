@@ -296,16 +296,16 @@ msgid "Cache utterances"
 msgstr "ਉਚਾਰਨਾਂ ਨੂੰ ਕੈਸ਼ ਕਰੋ"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "ਬਿਲਟ-ਇਨ ਅਤੇ ਕਲੋਨ ਕੀਤੀਆਂ ਆਵਾਜ਼ਾਂ"
+msgid "Built-in and custom voices"
+msgstr "ਬਿਲਟ-ਇਨ ਅਤੇ ਕਸਟਮ ਆਵਾਜ਼ਾਂ"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "ਸਿਰਫ਼ ਬਿਲਟ-ਇਨ ਆਵਾਜ਼ਾਂ"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "ਸਿਰਫ਼ ਕਲੋਨ ਕੀਤੀਆਂ ਆਵਾਜ਼ਾਂ"
+msgid "Custom voices only"
+msgstr "ਸਿਰਫ਼ ਕਸਟਮ ਆਵਾਜ਼ਾਂ"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

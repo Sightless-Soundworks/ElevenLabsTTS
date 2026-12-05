@@ -301,16 +301,16 @@ msgid "Cache utterances"
 msgstr "Kimondott szövegek gyorsítótárazása"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Beépített és klónozott hangok"
+msgid "Built-in and custom voices"
+msgstr "Beépített és egyéni hangok"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Csak beépített hangok"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Csak klónozott hangok"
+msgid "Custom voices only"
+msgstr "Csak egyéni hangok"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

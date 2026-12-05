@@ -28,7 +28,7 @@ from collections import OrderedDict, deque, namedtuple
 from itertools import accumulate
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from ctypes import c_short
+from ctypes import c_short, oledll, windll
 from urllib import request as urlrequest
 from urllib.error import HTTPError, URLError
 
@@ -116,6 +116,8 @@ POLL_INTERVAL = 0.05
 GAP_TO_LOG = 0.3
 # Seconds to wait for say all's next utterance before the player goes idle.
 SAY_ALL_IDLE_GRACE = 0.5
+# COM's multithreaded apartment, for the speech thread; see _SpeechWorker.run.
+COINIT_MULTITHREADED = 0x0
 
 # Long text is split between sentences; see ModelInfo.parts.
 _SENTENCE_END = re.compile(r"(?<=[.!?\u2026])\s+|\n+")
@@ -1350,6 +1352,21 @@ class _SpeechWorker(threading.Thread):
 		return self._waitForJob(SAY_ALL_IDLE_GRACE)
 
 	def run(self):
+		# NVDA's WASAPI player uses COM on the thread that creates it. Without this, that
+		# only works once NVDA has started its UI Automation thread, after it first speaks.
+		try:
+			oledll.ole32.CoInitializeEx(None, COINIT_MULTITHREADED)
+			initialized = True
+		except OSError:
+			log.debugWarning("ElevenLabs: could not initialize COM for speech", exc_info=True)
+			initialized = False
+		try:
+			self._work()
+		finally:
+			if initialized:
+				windll.ole32.CoUninitialize()
+
+	def _work(self):
 		while True:
 			job = self._takeJob()
 			if job is None:
@@ -2674,7 +2691,7 @@ class SynthDriver(BaseSynthDriver):
 
 	def _rebuildVoiceList(self):
 		"""Rebuilds the list NVDA sees, leaving out voices known to be unusable.
-		ElevenLabs' own voices come first, then the cloned ones, each in alphabetical order."""
+		ElevenLabs' own voices come first, then the custom ones, each in alphabetical order."""
 		with self._voicesLock:
 			voices = [
 				(voiceId, name) for voiceId, name in self._allVoices.items()
@@ -2686,14 +2703,14 @@ class SynthDriver(BaseSynthDriver):
 		return usable
 
 	def _isBuiltIn(self, voiceId):
-		"""Whether a voice is one of ElevenLabs' own; any other counts as cloned."""
+		"""Whether a voice is one of ElevenLabs' own; any other is a custom voice."""
 		return self._voiceCategories.get(voiceId) == "premade"
 
 	def _shownVoices(self):
 		"""The usable voices of the types chosen in the ElevenLabs TTS settings, or every
 		usable voice if none is of those types. Called with _voicesLock held."""
 		voiceTypes = _settings.get("voiceTypes", _settings.VOICES_ALL)
-		if voiceTypes not in (_settings.VOICES_BUILT_IN, _settings.VOICES_CLONED):
+		if voiceTypes not in (_settings.VOICES_BUILT_IN, _settings.VOICES_CUSTOM):
 			return self._voicesCache
 		builtIn = voiceTypes == _settings.VOICES_BUILT_IN
 		shown = OrderedDict(

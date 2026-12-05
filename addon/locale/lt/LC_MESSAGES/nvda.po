@@ -299,16 +299,16 @@ msgid "Cache utterances"
 msgstr "Talpinti pasakymus podėlyje"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Įtaisyti ir klonuoti balsai"
+msgid "Built-in and custom voices"
+msgstr "Įtaisyti ir pasirinktiniai balsai"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Tik įtaisyti balsai"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Tik klonuoti balsai"
+msgid "Custom voices only"
+msgstr "Tik pasirinktiniai balsai"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

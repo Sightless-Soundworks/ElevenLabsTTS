@@ -299,16 +299,16 @@ msgid "Cache utterances"
 msgstr "Gotinan di cacheyê de tomar bike"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Dengên navxweyî û klonkirî"
+msgid "Built-in and custom voices"
+msgstr "Dengên navxweyî û taybet"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Tenê dengên navxweyî"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Tenê dengên klonkirî"
+msgid "Custom voices only"
+msgstr "Tenê dengên taybet"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

@@ -295,16 +295,16 @@ msgid "Cache utterances"
 msgstr "שמירת אמירות במטמון"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "קולות מובנים ומשוכפלים"
+msgid "Built-in and custom voices"
+msgstr "קולות מובנים ומותאמים אישית"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "קולות מובנים בלבד"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "קולות משוכפלים בלבד"
+msgid "Custom voices only"
+msgstr "קולות מותאמים אישית בלבד"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

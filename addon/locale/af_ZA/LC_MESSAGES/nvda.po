@@ -299,16 +299,16 @@ msgid "Cache utterances"
 msgstr "Hou uitsprake in kasgeheue"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Ingeboude en gekloonde stemme"
+msgid "Built-in and custom voices"
+msgstr "Ingeboude en pasgemaakte stemme"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Slegs ingeboude stemme"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Slegs gekloonde stemme"
+msgid "Custom voices only"
+msgstr "Slegs pasgemaakte stemme"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

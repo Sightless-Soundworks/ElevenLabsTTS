@@ -55,9 +55,9 @@ Note: Activating "Enable audio tags" also lets you use tags supported by the Ele
 
 ## Voice list
 
-ElevenLabs' built-in voices come first in the voice list, followed by your cloned voices, each in alphabetical order. Any other voices on your account, such as voices you designed or added from the Voice Library, are listed with the cloned voices.
+ElevenLabs' built-in voices come first in the voice list, followed by your custom voices, each in alphabetical order. Custom voices are all the other voices on your account, such as voices you cloned, designed or added from the Voice Library.
 
-To list only one of the two groups, choose "Built-in voices only" or "Cloned voices only" under "Voices to show" in the ElevenLabs TTS category of NVDA's settings. If you have no usable voices of the chosen kind, all voices are listed. Voice tags can still switch to any voice on your account.
+To list only one of the two groups, choose "Built-in voices only" or "Custom voices only" under "Voices to show" in the ElevenLabs TTS category of NVDA's settings. If you have no usable voices of the chosen kind, all voices are listed. Voice tags can still switch to any voice on your account.
 
 ## Cache
 

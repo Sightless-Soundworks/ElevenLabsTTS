@@ -300,16 +300,16 @@ msgid "Cache utterances"
 msgstr "Desa les locucions a la memòria cau"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Veus integrades i clonades"
+msgid "Built-in and custom voices"
+msgstr "Veus integrades i personalitzades"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Només veus integrades"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Només veus clonades"
+msgid "Custom voices only"
+msgstr "Només veus personalitzades"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

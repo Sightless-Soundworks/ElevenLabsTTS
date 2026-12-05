@@ -42,11 +42,11 @@ KEY_TITLE = _("ElevenLabs API Key")
 # The choices for which voices the voice list shows, as saved in "voiceTypes".
 VOICE_TYPES = (
 	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-	(_settings.VOICES_ALL, _("Built-in and cloned voices")),
+	(_settings.VOICES_ALL, _("Built-in and custom voices")),
 	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 	(_settings.VOICES_BUILT_IN, _("Built-in voices only")),
 	# Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-	(_settings.VOICES_CLONED, _("Cloned voices only")),
+	(_settings.VOICES_CUSTOM, _("Custom voices only")),
 )
 
 

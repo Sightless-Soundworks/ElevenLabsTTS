@@ -300,16 +300,16 @@ msgid "Cache utterances"
 msgstr "Cuir cainteanna i dtaisce"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Guthanna ionsuite agus clónáilte"
+msgid "Built-in and custom voices"
+msgstr "Guthanna ionsuite agus saincheaptha"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Guthanna ionsuite amháin"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Guthanna clónáilte amháin"
+msgid "Custom voices only"
+msgstr "Guthanna saincheaptha amháin"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

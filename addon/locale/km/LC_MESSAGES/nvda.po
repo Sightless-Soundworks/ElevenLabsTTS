@@ -296,16 +296,16 @@ msgid "Cache utterances"
 msgstr "រក្សាទុកការនិយាយក្នុងឃ្លាំងសម្ងាត់"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "សំឡេងដែលមានស្រាប់ និងសំឡេងក្លូន"
+msgid "Built-in and custom voices"
+msgstr "សំឡេងដែលមានស្រាប់ និងសំឡេងផ្ទាល់ខ្លួន"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "តែសំឡេងដែលមានស្រាប់"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "តែសំឡេងក្លូន"
+msgid "Custom voices only"
+msgstr "តែសំឡេងផ្ទាល់ខ្លួន"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

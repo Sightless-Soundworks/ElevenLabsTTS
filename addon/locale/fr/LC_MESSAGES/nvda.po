@@ -301,16 +301,16 @@ msgid "Cache utterances"
 msgstr "Mettre les énoncés en cache"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Voix intégrées et clonées"
+msgid "Built-in and custom voices"
+msgstr "Voix intégrées et personnalisées"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Voix intégrées uniquement"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Voix clonées uniquement"
+msgid "Custom voices only"
+msgstr "Voix personnalisées uniquement"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

@@ -299,16 +299,16 @@ msgid "Cache utterances"
 msgstr "Ku kaydi weedhaha kaydka ku-meel-gaarka ah"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Codadka ku dhex jira iyo kuwa la koobiyeeyay"
+msgid "Built-in and custom voices"
+msgstr "Codadka ku dhex jira iyo kuwa gaarka ah"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Kaliya codadka ku dhex jira"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Kaliya codadka la koobiyeeyay"
+msgid "Custom voices only"
+msgstr "Kaliya codadka gaarka ah"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

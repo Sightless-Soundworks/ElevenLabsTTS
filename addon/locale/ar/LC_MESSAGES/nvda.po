@@ -298,16 +298,16 @@ msgid "Cache utterances"
 msgstr "تخزين العبارات مؤقتًا"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "الأصوات المدمجة والمستنسخة"
+msgid "Built-in and custom voices"
+msgstr "الأصوات المدمجة والمخصصة"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "الأصوات المدمجة فقط"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "الأصوات المستنسخة فقط"
+msgid "Custom voices only"
+msgstr "الأصوات المخصصة فقط"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.

@@ -296,16 +296,16 @@ msgid "Cache utterances"
 msgstr "Geyma segðir í skyndiminni"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Built-in and cloned voices"
-msgstr "Innbyggðar og klónaðar raddir"
+msgid "Built-in and custom voices"
+msgstr "Innbyggðar og sérsniðnar raddir"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
 msgid "Built-in voices only"
 msgstr "Aðeins innbyggðar raddir"
 
 #. Translators: a choice in the ElevenLabs TTS settings for which voices NVDA's voice list shows.
-msgid "Cloned voices only"
-msgstr "Aðeins klónaðar raddir"
+msgid "Custom voices only"
+msgstr "Aðeins sérsniðnar raddir"
 
 #. Translators: label of the box in the ElevenLabs TTS settings choosing which voices
 #. the voice list in NVDA's voice settings shows.
