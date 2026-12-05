@@ -313,3 +313,44 @@ msgstr "आफू अनुकूल आवाजहरू मात्र"
 #. the voice list in NVDA's voice settings shows.
 msgid "&Voices to show:"
 msgstr "देखाइने &आवाजहरू:"
+
+#. Translators: title of the messages about updating the add-on.
+msgid "ElevenLabs TTS update"
+msgstr "ElevenLabs TTS अद्यावधिक"
+
+#. Translators: asked when a newer version of the add-on is available,
+#. e.g. "Version 2.3 of ElevenLabs TTS is available. You have version 2.2.1. ..."
+msgid "Version {version} of ElevenLabs TTS is available. You have version {current}. Do you want to update now?"
+msgstr "ElevenLabs TTS को संस्करण {version} उपलब्ध छ। तपाईंसँग संस्करण {current} छ। के तपाईं अहिले अद्यावधिक गर्न चाहनुहुन्छ?"
+
+#. Translators: spoken while the new version of the add-on is downloaded.
+msgid "Downloading the update"
+msgstr "अद्यावधिक डाउनलोड गरिँदै छ"
+
+#. Translators: shown when the new version of the add-on can't be downloaded.
+msgid "The update could not be downloaded. See the NVDA log for details."
+msgstr "अद्यावधिक डाउनलोड गर्न सकिएन। विवरणका लागि NVDA लग हेर्नुहोस्।"
+
+#. Translators: shown when the new version of the add-on needs another version of NVDA.
+msgid "Version {version} of ElevenLabs TTS can't be used with this version of NVDA."
+msgstr "ElevenLabs TTS को संस्करण {version} NVDA को यो संस्करणसँग प्रयोग गर्न सकिँदैन।"
+
+#. Translators: shown when the new version of the add-on can't be installed.
+msgid "The update could not be installed. See the NVDA log for details."
+msgstr "अद्यावधिक स्थापना गर्न सकिएन। विवरणका लागि NVDA लग हेर्नुहोस्।"
+
+#. Translators: button in the ElevenLabs TTS settings that checks for a new version of the add-on.
+msgid "Check for &updates..."
+msgstr "&अद्यावधिकहरू जाँच गर्नुहोस्..."
+
+#. Translators: spoken when the user starts a check for a new version of the add-on.
+msgid "Checking for updates"
+msgstr "अद्यावधिकहरू जाँच गरिँदै छ"
+
+#. Translators: spoken when the check finds no newer version of the add-on.
+msgid "You have the newest version of ElevenLabs TTS."
+msgstr "तपाईंसँग ElevenLabs TTS को सबैभन्दा नयाँ संस्करण छ।"
+
+#. Translators: spoken when the check for a new version of the add-on fails.
+msgid "Could not check for updates. See the NVDA log for details."
+msgstr "अद्यावधिकहरू जाँच गर्न सकिएन। विवरणका लागि NVDA लग हेर्नुहोस्।"

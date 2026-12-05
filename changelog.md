@@ -1,3 +1,9 @@
+V2.3 (12/05/2026):
+The add-on now caches audio by default, so no credits are used when speaking a phrase that has already been spoken.
+You can now choose which voices to show: built-in voices, custom voices, or both. Voices are sorted alphabetically within their own group.
+The add-on now checks for new updates when NVDA is started.
+Earlier versions of NVDA are now supported, minimum is 2023.1 rather than 2025.1.
+
 V2.2.1 (11/30/2026):
 Voice changes in text are now sent as a dialogue rather than a new request for each new voice, unless the change happens in the middle of a sentence.
 

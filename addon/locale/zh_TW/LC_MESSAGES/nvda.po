@@ -309,3 +309,44 @@ msgstr "僅自訂語音"
 #. the voice list in NVDA's voice settings shows.
 msgid "&Voices to show:"
 msgstr "顯示的語音(&V):"
+
+#. Translators: title of the messages about updating the add-on.
+msgid "ElevenLabs TTS update"
+msgstr "ElevenLabs TTS 更新"
+
+#. Translators: asked when a newer version of the add-on is available,
+#. e.g. "Version 2.3 of ElevenLabs TTS is available. You have version 2.2.1. ..."
+msgid "Version {version} of ElevenLabs TTS is available. You have version {current}. Do you want to update now?"
+msgstr "ElevenLabs TTS 版本 {version} 已推出。您目前的版本是 {current}。要立即更新嗎？"
+
+#. Translators: spoken while the new version of the add-on is downloaded.
+msgid "Downloading the update"
+msgstr "正在下載更新"
+
+#. Translators: shown when the new version of the add-on can't be downloaded.
+msgid "The update could not be downloaded. See the NVDA log for details."
+msgstr "無法下載更新。詳情請查看 NVDA 記錄檔。"
+
+#. Translators: shown when the new version of the add-on needs another version of NVDA.
+msgid "Version {version} of ElevenLabs TTS can't be used with this version of NVDA."
+msgstr "ElevenLabs TTS 版本 {version} 無法在此版本的 NVDA 中使用。"
+
+#. Translators: shown when the new version of the add-on can't be installed.
+msgid "The update could not be installed. See the NVDA log for details."
+msgstr "無法安裝更新。詳情請查看 NVDA 記錄檔。"
+
+#. Translators: button in the ElevenLabs TTS settings that checks for a new version of the add-on.
+msgid "Check for &updates..."
+msgstr "檢查更新(&U)..."
+
+#. Translators: spoken when the user starts a check for a new version of the add-on.
+msgid "Checking for updates"
+msgstr "正在檢查更新"
+
+#. Translators: spoken when the check finds no newer version of the add-on.
+msgid "You have the newest version of ElevenLabs TTS."
+msgstr "您已在使用最新版本的 ElevenLabs TTS。"
+
+#. Translators: spoken when the check for a new version of the add-on fails.
+msgid "Could not check for updates. See the NVDA log for details."
+msgstr "無法檢查更新。詳情請查看 NVDA 記錄檔。"

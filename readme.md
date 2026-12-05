@@ -65,6 +65,10 @@ While "Cache utterances" is checked in NVDA's voice settings, which it is by def
 
 The cache is kept in memory and holds about six minutes of audio, dropping what was used least recently first. It is emptied when NVDA exits, and when you uncheck the box.
 
+## Updates
+
+As NVDA starts, the add-on checks whether a newer version has been released on GitHub, and if so, asks whether you want to update. If you answer Yes, the new version is downloaded and installed, the downloaded file is deleted, and NVDA offers to restart so the new version is used. You can also check at any time with the "Check for updates..." button in the ElevenLabs TTS category of NVDA's settings.
+
 ## Keyboard commands
 
 These commands work whenever the add-on is installed, whether or not you're using the synth.

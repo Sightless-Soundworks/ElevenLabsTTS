@@ -5,6 +5,7 @@
 #     e.g. after changing plan.
 #   NVDA+Shift+T: switch the synthesizer for navigation on and off.
 # All can be changed in Input Gestures, under "ElevenLabs speech synthesizer".
+# As NVDA starts, it also checks for a new version of the add-on.
 
 import json
 import locale
@@ -26,6 +27,7 @@ from scriptHandler import script
 from synthDriverHandler import getSynth
 from synthDrivers import _elevenlabsNavigation as _navigation
 from synthDrivers import _elevenlabsSettings as _settings
+from synthDrivers import _elevenlabsUpdate as _update
 
 try:
 	import addonHandler
@@ -290,6 +292,9 @@ class ElevenLabsSettingsPanel(SettingsPanel):
 		self._voiceTypeList.SetSelection(
 			self._voiceTypeIds.index(voiceTypes) if voiceTypes in self._voiceTypeIds else 0
 		)
+		# Translators: button in the ElevenLabs TTS settings that checks for a new version of the add-on.
+		updateButton = helper.addItem(wx.Button(self, label=_("Check for &updates...")))
+		updateButton.Bind(wx.EVT_BUTTON, lambda evt: _update.check())
 
 	def _fillKeyList(self, selected):
 		"""Lists the saved keys, with selected chosen, or the first if it isn't saved."""
@@ -393,6 +398,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		super().__init__()
 		if not globalVars.appArgs.secure:
 			NVDASettingsDialog.categoryClasses.append(ElevenLabsSettingsPanel)
+		_update.checkAtStartup()
 
 	def terminate(self):
 		if ElevenLabsSettingsPanel in NVDASettingsDialog.categoryClasses:

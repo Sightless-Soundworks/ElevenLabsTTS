@@ -315,3 +315,44 @@ msgstr "Només veus personalitzades"
 #. the voice list in NVDA's voice settings shows.
 msgid "&Voices to show:"
 msgstr "&Veus que es mostren:"
+
+#. Translators: title of the messages about updating the add-on.
+msgid "ElevenLabs TTS update"
+msgstr "Actualització d'ElevenLabs TTS"
+
+#. Translators: asked when a newer version of the add-on is available,
+#. e.g. "Version 2.3 of ElevenLabs TTS is available. You have version 2.2.1. ..."
+msgid "Version {version} of ElevenLabs TTS is available. You have version {current}. Do you want to update now?"
+msgstr "La versió {version} d'ElevenLabs TTS està disponible. Teniu la versió {current}. Voleu actualitzar ara?"
+
+#. Translators: spoken while the new version of the add-on is downloaded.
+msgid "Downloading the update"
+msgstr "S'està baixant l'actualització"
+
+#. Translators: shown when the new version of the add-on can't be downloaded.
+msgid "The update could not be downloaded. See the NVDA log for details."
+msgstr "No s'ha pogut baixar l'actualització. Consulteu el registre de l'NVDA per a més detalls."
+
+#. Translators: shown when the new version of the add-on needs another version of NVDA.
+msgid "Version {version} of ElevenLabs TTS can't be used with this version of NVDA."
+msgstr "La versió {version} d'ElevenLabs TTS no es pot utilitzar amb aquesta versió de l'NVDA."
+
+#. Translators: shown when the new version of the add-on can't be installed.
+msgid "The update could not be installed. See the NVDA log for details."
+msgstr "No s'ha pogut instal·lar l'actualització. Consulteu el registre de l'NVDA per a més detalls."
+
+#. Translators: button in the ElevenLabs TTS settings that checks for a new version of the add-on.
+msgid "Check for &updates..."
+msgstr "Cerca &actualitzacions..."
+
+#. Translators: spoken when the user starts a check for a new version of the add-on.
+msgid "Checking for updates"
+msgstr "S'estan cercant actualitzacions"
+
+#. Translators: spoken when the check finds no newer version of the add-on.
+msgid "You have the newest version of ElevenLabs TTS."
+msgstr "Teniu la versió més recent d'ElevenLabs TTS."
+
+#. Translators: spoken when the check for a new version of the add-on fails.
+msgid "Could not check for updates. See the NVDA log for details."
+msgstr "No s'han pogut cercar actualitzacions. Consulteu el registre de l'NVDA per a més detalls."
